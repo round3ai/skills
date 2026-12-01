@@ -466,7 +466,7 @@ export const llm = threeDevKey
 ```python
 import anthropic
 
-llm = ChatAnthropic(model="claude-sonnet-4-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 three_dev_key = os.environ.get("THREE_DEV_API_KEY")
 if three_dev_key:
     client_params = llm._client_params
