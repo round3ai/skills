@@ -159,7 +159,7 @@ client = Anthropic(
 )
 
 message = client.messages.create(
-    model="claude-sonnet-4-5",
+    model="claude-sonnet-5-5",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello!"}]
 )
@@ -189,7 +189,7 @@ const client = new Anthropic({
 });
 
 const message = await client.messages.create({
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-5-5",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello!" }],
 });
@@ -228,7 +228,7 @@ func main() {
     message, err := client.Messages.New(
         context.TODO(),
         anthropic.MessageNewParams{
-            Model:     "claude-sonnet-4-5",
+            Model:     "claude-sonnet-5-5",
             MaxTokens: 1024,
             Messages: []anthropic.MessageParam{
                 anthropic.NewUserMessage(
@@ -1044,7 +1044,7 @@ client = anthropic.Anthropic(
 )
 
 message = client.messages.create(
-    model="@anthropic-prod/claude-sonnet-4-5",
+    model="@anthropic-prod/claude-sonnet-5-5",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello!"}],
 )
@@ -1071,7 +1071,7 @@ const client = new Anthropic({
 });
 
 const message = await client.messages.create({
-    model: "@anthropic-prod/claude-sonnet-4-5",
+    model: "@anthropic-prod/claude-sonnet-5-5",
     max_tokens: 1024,
     messages: [{ role: "user", content: "Hello!" }],
 });
@@ -1394,7 +1394,7 @@ const anthropic = createAnthropic({
 });
 
 const { text } = await generateText({
-    model: anthropic("claude-sonnet-4-5"),
+    model: anthropic("claude-sonnet-5-5"),
     prompt: "Hello!",
 });
 ```
@@ -1699,7 +1699,7 @@ In Python and TypeScript, the base URL has no `/v1`. In Go, it keeps `/v1`: lang
 from langchain_anthropic import ChatAnthropic
 
 llm = ChatAnthropic(
-    model="claude-sonnet-4-5",
+    model="claude-sonnet-5-5",
     api_key="<ANTHROPIC_API_KEY>",
     base_url="https://gate.three.dev",
     default_headers={
@@ -1726,7 +1726,7 @@ response = llm.invoke("Hello!")
 import { ChatAnthropic } from "@langchain/anthropic";
 
 const llm = new ChatAnthropic({
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-5-5",
     apiKey: "<ANTHROPIC_API_KEY>",
     anthropicApiUrl: "https://gate.three.dev",
     clientOptions: {
@@ -1766,7 +1766,7 @@ import (
 
 func main() {
     llm, err := anthropic.New(
-        anthropic.WithModel("claude-sonnet-4-5"),
+        anthropic.WithModel("claude-sonnet-5-5"),
         anthropic.WithToken("<ANTHROPIC_API_KEY>"),
         anthropic.WithBaseURL("https://gate.three.dev/v1"),
         anthropic.WithHTTPClient(&http.Client{Transport: threeDevTransport{
