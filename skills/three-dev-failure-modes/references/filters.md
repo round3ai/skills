@@ -80,7 +80,7 @@ Find the conversations that mention a refund:
   `get_request_facets` for the use case, then `list_requests` with filters copied
   from it and `limit=0`; read `total`, with the grammar above.
 - **"How many of them are X rather than Y?"**: a split inside one failure mode,
-  classified from its issues as in Step 3 of the skill.
+  listed and checked as in Steps 3 and 4 of the skill.
 - **"Show me bad conversations"**: `list_requests` with a `scoring`
   `with_issues` filter, then `get_request_conversation` on the ones the user
   picks.

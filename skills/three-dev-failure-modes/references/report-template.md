@@ -2,22 +2,34 @@
 
 ## Default
 
-A few short sentences in plain language, each claim linked to the page that
-shows it:
+Short sentences in plain language, each claim linked to the page that shows
+it:
 
 > [<Failure mode>](link) is the one to fix first: `<why, as Step 1 picked it>`
-> (`<requests>` of `<scored>` scored requests, `<rate>`). `<The two or three
-> largest shapes in plain words, each with its count, what reached the user and
-> a linked example; the rest in one clause.>` `<The fixes that cover them, in one or two sentences.>` `<One
+> (`<requests>` of `<scored>` scored requests, `<rate>`; `<read>` of them
+> checked, `<set aside>` set aside`<, a sample when one>`). `<Any step not
+> done, and why, in one clause.>` `<Every shape, largest first, one sentence
+> each: what the model had and what it did instead, with the concrete detail
+> of one linked example, then its count; what reached the user for the
+> largest.>` `<The set-aside flags, grouped by why, one sentence per group:
+> what happened in them and the rule or other defect that settles it, with
+> its count and one linked example. When a third or more were set aside, add
+> that the mode's description may be broader than the app's rules, and offer
+> to add the behaviour the judge expected if they want it.>`
+> `<The fixes that cover the shapes, in one or two sentences.>` `<One
 > question: whether to make the change.>`
 
 One paragraph: no headers, tables or bullets. Numbers go in one parenthesis
-per sentence; caveats and sizing limits go in the detail.
+per sentence; caveats and sizing limits go in the detail. A shape stated as
+a label ("ranking errors (11)") tells the user nothing to act on: say what
+happened.
 
 ## Detail, when the user asks
 
 - **Shapes**: the table from [fix-design.md](fix-design.md), over the `<n>`
-  requests with the mode classified, sample stated when one.
+  requests with the mode checked, sample stated when one.
+- **Flags checked**: one line per flag, linked, with its verdict and what
+  the model had and did, or what happened and what settles it.
 - **Evidence**: per conversation read, the linked request, what the user asked
   and the quoted turn where it went wrong; the clean one and what it did
   differently.
