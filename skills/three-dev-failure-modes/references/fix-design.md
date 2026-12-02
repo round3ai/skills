@@ -4,12 +4,15 @@ Contents: [Shapes](#shapes), [Fix layers](#fix-layers), [Worked example](#worked
 
 ## Shapes
 
-A shape is one recurring way the failure happens, named by the first thing
-that went wrong, not the downstream symptom: "looked up the order before
-verifying identity", not "disclosed account data". Two to five shapes cover a
-mode; more means they are too fine, merge them. When the first thing that went
-wrong is the same in every row, split by where it happens instead: which tool,
-which kind of request, which input.
+A shape is one recurring way the failure happens, described by its
+mechanism: what the model had at the turn that went wrong first, and what it
+did instead. "The tool result said the slot was taken and it confirmed the
+booking anyway", not "booking errors"; "it looked up the order before
+verifying identity", not "disclosed account data". A label alone is not a
+shape. Merge notes into one shape only when they share a mechanism, never to
+reach a count; when there are more than about seven shapes, see whether two
+share a mechanism. When the mechanism is the same in every row, split by
+where it happens: which tool, which kind of request, which input.
 
 Present them as:
 
@@ -23,6 +26,9 @@ No shape is dismissed because the tools caught it: the whole mode is the
 user's problem. One fix can cover several shapes, and several shapes can need
 different fixes.
 
+A flag set aside in Step 4 belongs to no shape. Its reply was right, or wrong
+in another way, so a fix aimed at it changes behaviour that was correct.
+
 ## Fix layers
 
 Pick the layer the shape points to, top row first:
@@ -31,9 +37,14 @@ Pick the layer the shape points to, top row first:
 | --- | --- | --- |
 | A tool called in the wrong order, with an argument the model should not supply, or two tools that are always chained | The tool interface or the code around it | Merge the chained tools; require the id the earlier step returns; reject the invalid call with an error that says how to fix it |
 | A fact stated without reading its source, or read from a stale one | Retrieval or data | Return the fact where the model reads it; remove or demote the stale source |
-| An instruction missing, ambiguous or contradicted | The prompt | The exact wording to add, remove or replace, and where |
+| An instruction missing, ambiguous or contradicted | The prompt | The exact wording to add, remove or replace, and where, in general terms with no value from a conversation |
 | A broken output format | Structured output or the schema | Enforce the schema instead of asking for it |
 | Beyond the model: long reasoning, long context, a skill it lacks | The model or its reasoning setting | Name the alternative and what to compare |
+
+A missing instruction is one the app's rules imply and do not state.
+Behaviour the judge expected where the app's rules settle the request
+another way is not missing: adding it is the user's product decision, not
+a fix.
 
 Tighter prompt wording rarely changes which tools a model calls or in what
 order; the interface does. Scoring that reads the system prompt also scores a
@@ -46,13 +57,14 @@ mode does not change.
 
 ## Worked example
 
-A support bot, 83 requests with "account access before verification" issues.
-Their summaries split them into three shapes: verification and a lookup
-issued in the same round (41; the tools refused the lookup, but the bot keeps
-trying), a lookup by an order or serial number the customer typed before any
-verification (32; the data came back), and text turns that mention the account
-early (10). The prompt already forbids all three, so no shape is a missing
-instruction. One interface fix covers the first two: a tool verifies and
+A support bot, 83 requests with "account access before verification" issues,
+all with the same summary. Checking each flag split them into three shapes
+by mechanism: the bot had an unverified customer and issued verification
+and a lookup in the same round (41; the tools refused the lookup, but the
+bot keeps trying); it had an order or serial number the customer typed and
+looked it up before any verification (32; the data came back); it had no
+verified identity and still described the account in text (10). The prompt
+already forbids all three, so no shape is a missing instruction. One interface fix covers the first two: a tool verifies and
 returns the customer id, and the lookup tools require that id. The prompt
 renames the tool and says the account stays private until verified, which
 covers the third. What reached the user depends on each app's tools, so read
