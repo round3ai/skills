@@ -42,12 +42,12 @@ not answer from the prompt or the code alone. The tools:
 
 | Need | Tool |
 | --- | --- |
-| Which use cases exist, their slugs | `list_use_cases` |
+| Which use cases exist, their slugs and live scoring settings | `list_use_cases` |
 | Failure modes of a use case in a window, with counts and denominators | `list_failure_modes` |
 | One failure mode in depth, with example requests | `get_failure_mode` |
 | Set a failure mode's severity, dismiss it or restore it | `update_failure_mode` |
 | Count, segment or browse requests, with each row's issues | `list_requests` |
-| The full conversation behind one request | `get_request_conversation` |
+| The full conversation behind one request, and why it was not scored | `get_request_conversation` |
 | A chat started in the three.dev app, to continue it (only when listed) | `get_assistant_conversation` |
 | What the requests can be filtered by, and the values present | `get_request_facets` |
 | How three.dev itself works | `search_docs`, then `read_doc` |
@@ -61,8 +61,8 @@ format your client prescribes; never compose an app URL yourself.
 
 ## What the numbers mean
 
-- **Only a sample is scored.** Live scoring runs on a sampling rate (often 1% or
-  less), lowered on a busy use case so its daily cap lasts the day. A mode's
+- **Only a sample is scored.** Live scoring runs on the use case's sampling
+  rate, lowered on a busy use case so its daily cap lasts the day. A mode's
   rate is its `request_count / totals.scored_requests`; the use case's is
   `totals.requests_with_issues / totals.scored_requests`.
   Never divide by `total_requests` and never report an issue count as if it
@@ -72,8 +72,8 @@ format your client prescribes; never compose an app URL yourself.
 - **Windows** are RFC3339, `to` exclusive; none means the last 14 days, and
   `to` alone means the 7 days before it. Report the `window` a result returns.
 - **A request with no failure mode is not necessarily clean.**
-  Read `scored` first: `no_issues` is scored with no issue, and a request whose only
-  issues are Unmatched has no failure mode either.
+  Read `scoring_status` first: only `scored` was scored, and a scored request
+  whose only issues are Unmatched has no failure mode either.
 - **Dismissed modes**: ask for them only when the user asks about one they
   dismissed; dismissed, merged, split and outdated are read as in
   [references/filters.md](references/filters.md).
@@ -177,7 +177,9 @@ mode of its own. Severity, Unmatched and dismissed modes are explained in
 If the result carries a `note`, pass it on: with no traffic, use the
 `three-dev-setup` skill; with none scored, widen the window once to 30 days and
 say so, then point to https://docs.three.dev/live-scoring/live-scoring.md and
-stop. With no mode but issues under Unmatched, read them as above.
+stop. With no mode but issues under Unmatched, read them as above. Why few
+requests are scored, or why one was not, is answered by `live_scoring` in
+`list_use_cases` and the request's `scoring_status`, never by timestamps.
 
 ### Step 2: When it started
 
