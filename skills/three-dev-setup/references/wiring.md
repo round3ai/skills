@@ -563,9 +563,9 @@ placeholder SDK key, which is how Portkey has the Anthropic SDK send it (that
 SDK sends its own key as `x-api-key`). Never move the key into or out of the
 SDK key. Every other `x-portkey-*` header (config, provider, virtual key,
 trace ID, metadata) and `@<provider-slug>/<model>` model name stays as the
-app has it. Step 6 gets "three.dev records your Portkey calls' tokens, but not
-their cost: Portkey does not report it." A Portkey the company runs on its own
-host is a gateway: not connected.
+app has it. Step 6 gets "The cost three.dev shows for your Portkey calls is an
+estimate, from each model's list price: Portkey does not report it." A Portkey
+the company runs on its own host is a gateway: not connected.
 
 **Google's GenAI SDKs.** The app's Gemini key stays the SDK's key, sent as
 `x-goog-api-key`. The base URL and the `X-Three-*` headers are added to the
