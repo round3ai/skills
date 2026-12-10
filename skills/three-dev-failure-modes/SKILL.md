@@ -69,8 +69,11 @@ format your client prescribes; never compose an app URL yourself.
   were the share of all traffic.
 - **Issues and requests differ**: a request can hold several issues, so the
   modes' request counts do not add up to `requests_with_issues`.
-- **Windows** are RFC3339, `to` exclusive; none means the last 14 days, and
-  `to` alone means the 7 days before it. Report the `window` a result returns.
+- **Windows** are RFC3339 with an offset (`2026-09-01T00:00:00Z`), `to`
+  exclusive; none means the last 14 days, and `to` alone means the 7 days
+  before it. A named period is its calendar span: "last week" is the Monday
+  to Monday before this week's, "this week" Monday to now. Report the `window` a
+  result returns.
 - **A request with no failure mode is not necessarily clean.**
   Read `scoring_status` first: only `scored` was scored, and a scored request
   whose only issues are Unmatched has no failure mode either.
@@ -89,9 +92,9 @@ format your client prescribes; never compose an app URL yourself.
   state it with its evidence. Every step runs: none is skipped because the
   answer already looks clear.
 - **No fix before the check.** Propose no fix and edit nothing until Step 4
-  is done, even when the user asked for a fix. Only when the user asks for
-  less (a quick look) do you stop sooner; then the report says how much you
-  checked and labels the fix a hypothesis.
+  has checked every request Step 3 counted, even when the user asked for a
+  fix or the first flags agree. Only a user who asks for less (a quick look)
+  gets less, and then the fixes are hypotheses.
 - **Ground every claim in a conversation you read.** Link the request; when you
   show the evidence, quote the turn. A hypothesis from an issue's reasoning
   alone is labelled as such.
@@ -125,10 +128,9 @@ When the user arrives with a conversation id, they were investigating in the
 three.dev chat and came here to carry on. Call `get_assistant_conversation`
 with that id first, take the use case and the cited ids from what it returns,
 and start where the chat stopped: a cited failure mode at Step 3. The
-assistant's conclusions are
-its words, not the evidence; where you can read their codebase, that is the
-part it could not do. If the tool is not listed, the org has no handoff: say
-so and carry on below.
+assistant's conclusions are its words, not the evidence; where you can read
+their codebase, that is the part it could not do. If the tool is not listed,
+the org has no handoff: say so and carry on below.
 
 If the user named a use case, use the slug that matches it exactly and name
 any near-identical slugs in one line; with no exact match, call
@@ -198,22 +200,24 @@ mode (see [references/filters.md](references/filters.md)) with
 `has_more` is false, up to 150; past that, the most recent 150, as a sample.
 A first page is not the mode. The summaries are hints for Step 4; when they
 all restate the mode's name, they split nothing.
-Done when `has_more` is false or 150 rows are listed.
+Done when `has_more` is false or 150 rows are listed. Then write down the
+number Step 4 checks, every listed request or 40 when more are listed ("16
+flagged: checking 16"); where your client keeps a task list, one item each.
 
 ### Step 4: Check each flag
 
-Check every request from Step 3, up to 40; past that, 40 spread across the
-window (across both windows when Step 2 compared two), as a sample. Read
-cheaply, since 40 whole conversations do not fit in a context; if a client
-hands you a large result as a file, read the file:
+Check every request Step 3 counted; past 40 listed, they are a sample spread
+across the window (across both windows when Step 2 compared two). Keep each
+read small, as below, since your lines carry the step, not the pages; if a
+client hands you a large result as a file, read the file:
 
-- The system prompt and the tool names once: `get_request_conversation` with
-  `detail=full` on the first request, so a prompt fix is written against the
-  prompt the model actually saw.
+- The system prompt and the tool names once: `get_request_conversation` on
+  the first request, without `max_turns`, following `next_cursor` while the
+  prompt continues, so a fix is written against the whole prompt it saw.
 - Every flag with `max_turns=4`: the reply and the turns just before it.
   Find the quotes its issue cites. When those turns do not hold a cited
-  quote, or the tool result or user message the reply should have used, read
-  further back with a larger `max_turns` for that flag. Ask for
+  quote, or the tool result or user message the reply should have used,
+  follow that flag's `next_cursor` back until it does. Ask for
   `include_tools=true` only when a tool definition matters.
 
 Compare the reply with what the model had. First find what required the
@@ -222,38 +226,33 @@ result or error, or the user's words), quote it, and check that its
 condition holds in this conversation. Then decide one of:
 
 - **It shows the mode**: a requirement whose condition holds and a reply that
-  went against it, even in part. Note what went wrong first as what the
-  model had and what it did instead. A category ("ranking error") is not a
-  note.
+  went against it, even in part. Note what went wrong first as what the model
+  had and what it did instead. A category ("ranking error") is not a note.
 - **It does not**: the app's rules settle the request another way and the
   reply follows them, or the defect is a different one. Set it aside with
   the quote that settles it or the other defect named; without either, the
   flag shows the mode.
 
-Write one line per flag in your notes as you go: its request id, the
-verdict, and what the model had and did, or what happened. Done when every request
-from Step 3, or the 40 sampled, has its line; Step 5 and the report are
-built from these lines.
+Write one line per flag as you go: its request id, the verdict, and what the
+model had and did, or what happened. Done when every request Step 3 counted
+has its line, however clear the first ones look; Step 5 and the report are
+built from them. A reply a call budget ends first says "8 of 16 checked".
 
 Group the notes that share a mechanism into shapes and count them, largest
 first, as [references/fix-design.md](references/fix-design.md) describes. When a shape
 looks input-dependent, read one clean request with the same kind of input (a
 `scoring` `no_issues` filter finds one).
 
-With `content_retention` `metadata` or `none` there is no conversation text:
-no flag can be checked, so take shapes from the issues' reasoning, label
-every claim a hypothesis and say so; the step is done when every listed
-flag's reasoning is read. Refilter `list_requests` on
-`session` for the turns before a failure that needs them.
+With `content_retention` `metadata` or `none` there is no conversation
+text: check as [references/fix-design.md](references/fix-design.md) says.
 
 ### Step 5: Design the fixes and report
 
-Start only once Step 4 is done.
-Fix every shape, largest first, and nothing built on a set-aside flag: a fix
-that would change a reply that already follows the app's rules is one. Never
-widen a rule to cover flags its condition left out; whether that behaviour is
-wanted is the user's call, and the report offers it. Fix at the layer each
-shape points to (the fix layers in
+Start only once Step 4 is done. Fix every shape, largest first, and nothing
+built on a set-aside flag: a fix that would change a reply that already
+follows the app's rules is one. Never widen a rule to cover flags its
+condition left out; whether that behaviour is wanted is the user's call, and
+the report offers it. Fix at the layer each shape points to (the fix layers in
 [references/fix-design.md](references/fix-design.md)): interface or code for
 tool misuse and ordering, prompt for a missing or contradicting instruction,
 model for capability. Find a code fix's exact place when you can read the
@@ -275,8 +274,7 @@ Once the change ships, the check is the mode's rate in a window after it
 against the same length before, as the verification plan in
 [references/fix-design.md](references/fix-design.md) describes; a shape with
 no requests left is fixed, a mode whose rate did not move sends you back to
-Step 3 with the requests that remain. The user sees the same comparison on the
-use case's Overview with **Compare**.
+Step 3 with the requests that remain.
 
 ## Other questions this skill answers
 
@@ -295,8 +293,6 @@ would do and let them decide. To restore, find the mode by asking
 - Rates are per `scored_requests`. If you cannot state the denominator, do not
   state the rate.
 - Failure mode ids and request ids are UUIDs; copy them exactly from a result.
-- The `to` bound is exclusive and windows are RFC3339 with an offset
-  (`2026-09-01T00:00:00Z`).
 - When you show a conversation as evidence, quote it; never paraphrase it.
 - A fix never carries a name, id, number or value from a conversation: it
   states the rule in general terms. Prefer no example; when one helps, use a

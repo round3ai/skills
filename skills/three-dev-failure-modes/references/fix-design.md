@@ -1,6 +1,6 @@
 # Designing the fix
 
-Contents: [Shapes](#shapes), [Fix layers](#fix-layers), [Worked example](#worked-example), [Verification plan](#verification-plan).
+Contents: [Shapes](#shapes), [No conversation text](#no-conversation-text), [Fix layers](#fix-layers), [Worked example](#worked-example), [Verification plan](#verification-plan).
 
 ## Shapes
 
@@ -20,7 +20,10 @@ Present them as:
 
 `What reached the user` is observed, not assumed. Read the tool's response to
 the call the issue cites, not only the call: in `get_request_conversation` of
-that request, or of the session's next request when it ends at the call. Then read what the user got: data, a wrong answer, a refusal, nothing.
+that request, or of the session's next request when it ends at the call. A
+long conversation comes a page at a time from its latest turns: when the
+cited turn is not on the page, follow `next_cursor`, or read with
+`order=asc` when it is near the start. Then read what the user got: data, a wrong answer, a refusal, nothing.
 
 No shape is dismissed because the tools caught it: the whole mode is the
 user's problem. One fix can cover several shapes, and several shapes can need
@@ -28,6 +31,14 @@ different fixes.
 
 A flag set aside in Step 4 belongs to no shape. Its reply was right, or wrong
 in another way, so a fix aimed at it changes behaviour that was correct.
+
+## No conversation text
+
+With `content_retention` `metadata` or `none` no flag can be checked: take
+shapes from the issues' reasoning, label every claim a hypothesis and say so.
+Step 4 is done when every request Step 3 counted has its reasoning read.
+Refilter `list_requests` on `session` for the turns before a failure that
+needs them.
 
 ## Fix layers
 
