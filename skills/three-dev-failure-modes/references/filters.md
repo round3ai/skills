@@ -47,7 +47,8 @@ Find the conversations that mention a refund:
 ## Reading a row
 
 - `input_preview` and `output_preview` are about 160 characters. Use
-  `get_request_conversation` for the rest.
+  `get_request_conversation` for the rest, with `request_ids` for up to 10
+  rows in one call.
 - Rows sharing a `session_id` are turns of one conversation, and a turn with
   an issue is often mid-conversation. Refilter on `session` to read the turns
   around it; rows with no `session_id` come from traffic that sends none.
@@ -82,8 +83,8 @@ Find the conversations that mention a refund:
 - **"How many of them are X rather than Y?"**: a split inside one failure mode,
   listed and checked as in Steps 3 and 4 of the skill.
 - **"Show me bad conversations"**: `list_requests` with a `scoring`
-  `with_issues` filter, then `get_request_conversation` on the ones the user
-  picks.
+  `with_issues` filter, then `get_request_conversation` with `request_ids`
+  on the ones the user picks.
 - **"How did three.dev score my latest N requests?"**: `list_requests` with
   `include_issues=true`, paged until N rows; a rate of requests with issues
   over them is per scored row, not per `total`.

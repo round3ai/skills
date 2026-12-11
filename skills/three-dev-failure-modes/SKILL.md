@@ -65,8 +65,9 @@ format your client prescribes; never compose an app URL yourself.
   rate, lowered on a busy use case so its daily cap lasts the day. A mode's
   rate is its `request_count / totals.scored_requests`; the use case's is
   `totals.requests_with_issues / totals.scored_requests`.
-  Never divide by `total_requests` and never report an issue count as if it
-  were the share of all traffic.
+  Never divide by `total_requests`, never state a rate without its
+  denominator, and never report an issue count as if it were the share of
+  all traffic.
 - **Issues and requests differ**: a request can hold several issues, so the
   modes' request counts do not add up to `requests_with_issues`.
 - **Windows** are RFC3339 with an offset (`2026-09-01T00:00:00Z`), `to`
@@ -77,10 +78,6 @@ format your client prescribes; never compose an app URL yourself.
 - **A request with no failure mode is not necessarily clean.**
   Read `scoring_status` first: only `scored` was scored, and a scored request
   whose only issues are Unmatched has no failure mode either.
-- **Dismissed modes**: ask for them only when the user asks about one they
-  dismissed; dismissed, merged, split and outdated are read as in
-  [references/filters.md](references/filters.md).
-- **No lifecycle.** Fixed means the mode's rate dropped in a later window.
 
 ## Ground rules
 
@@ -173,8 +170,8 @@ further. Otherwise take the mode the user named, or pick one:
 
 Never pick Unmatched as the mode to fix; read its examples with
 `get_failure_mode` and `unmatched`, and mention a recurring problem with no
-mode of its own. Severity, Unmatched and dismissed modes are explained in
-[references/filters.md](references/filters.md).
+mode of its own. Severity, Unmatched, and dismissed, merged, split and outdated
+modes are explained in [references/filters.md](references/filters.md).
 
 If the result carries a `note`, pass it on: with no traffic, use the
 `three-dev-setup` skill; with none scored, widen the window once to 30 days and
@@ -207,18 +204,23 @@ flagged: checking 16"); where your client keeps a task list, one item each.
 ### Step 4: Check each flag
 
 Check every request Step 3 counted; past 40 listed, they are a sample spread
-across the window (across both windows when Step 2 compared two). Keep each
-read small, as below, since your lines carry the step, not the pages; if a
-client hands you a large result as a file, read the file:
+across the window (across both windows when Step 2 compared two). Read only
+the turns below, since your lines carry the step, not the pages; if a client
+hands you a large result as a file, read the file:
 
 - The system prompt and the tool names once: `get_request_conversation` on
   the first request, without `max_turns`, following `next_cursor` while the
   prompt continues, so a fix is written against the whole prompt it saw.
-- Every flag with `max_turns=4`: the reply and the turns just before it.
-  Find the quotes its issue cites. When those turns do not hold a cited
-  quote, or the tool result or user message the reply should have used,
-  follow that flag's `next_cursor` back until it does. Ask for
-  `include_tools=true` only when a tool definition matters.
+- Every flag with `max_turns=4`, 10 flags a call in `request_ids`: each
+  reply and the turns just before it, usually all 10 on one page. Follow the
+  batch's `next_cursor` until `has_more` is false before you send the next
+  10, and keep `max_turns` as it is; a new call leaves the batch's unread
+  flags unread. Tick each flag off Step 3's list when its reply comes back;
+  the step ends when none is left. Find the quotes each issue cites. When a
+  flag's turns do not hold a cited quote, or the tool result or user message
+  the reply should have used, follow that flag's own `next_cursor` back
+  until it does. Ask for `include_tools=true` only when a tool definition
+  matters.
 
 Compare the reply with what the model had. First find what required the
 behaviour the mode says is missing or wrong (a line of the prompt, a tool
@@ -290,8 +292,6 @@ would do and let them decide. To restore, find the mode by asking
 
 ## Hard rules
 
-- Rates are per `scored_requests`. If you cannot state the denominator, do not
-  state the rate.
 - Failure mode ids and request ids are UUIDs; copy them exactly from a result.
 - When you show a conversation as evidence, quote it; never paraphrase it.
 - A fix never carries a name, id, number or value from a conversation: it
