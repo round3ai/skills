@@ -284,7 +284,8 @@ revoked sends you back to Step 3. End with the report and Step 6.
 - The token call runs only as connect.md prints it, with its output going to
   the env file. Any other form would print the key.
 - The report carries only the parts connect.md prints, with values from its
-  lists. Only its `detail` has your words: no key, name, path, or address.
+  lists. Only its `detail` has your words, or the fixed parts connect.md
+  gives: no key, path or address, and no name connect.md does not allow.
 - `X-Three-Traffic-Type` goes on the check request only, never in app code.
 - `X-Three-AI-Provider-BaseURL` is an `https` base URL, uncut, from the code,
   its SDK's default host, or the user, on a host provider-address.md lists.

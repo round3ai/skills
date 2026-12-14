@@ -414,7 +414,7 @@ three.dev, sends no report.
 | Call sites exist, and every one is unsupported | `client_unsupported` | |
 | A command was blocked or not approved | `command_refused` | The kind of command: an install, a network call, writing a file, running the app |
 | The user said no to the provider's address, and no call site is left | `provider_address_declined` | |
-| Every call site left calls an address three.dev does not forward to (a gateway, another provider's host, a private address); a library's own local server, such as Ollama, is `client_unsupported` instead | `address_unsupported` | The kind of address, and the provider or gateway it belongs to when it is a public service: `a host of another provider, Groq`, `a gateway, LiteLLM`, `a private address` |
+| Every call site left calls an address three.dev does not forward to (a gateway, another provider's host, a private address); a library's own local server, such as Ollama, is `client_unsupported` instead | `address_unsupported` | Six fixed parts, as **Name the address** below says |
 | Every call site was already on three.dev, and the repository's checks fail after your change | `checks_failed` | The kind of check that fails: tests, lint, types, build |
 | Every call site was already on three.dev, and the user rejected the changes | `changes_rejected` | |
 | The user told you to stop | `cancelled` | |
@@ -453,7 +453,7 @@ wired; with `decision_needed` or `provider_key_needed`, not yet; with
 | Step 8 or 9 failed, step 10 kept failing, or step 11 counted `0` or failed | `key_not_saved` | What failed, by what it does rather than its step number: counting or removing the old key line, collecting the key, or the count after it |
 | Every call site is unsupported or has no worked example | `client_unsupported` | |
 | The user said no to the provider's address, and no call site is left | `provider_address_declined` | |
-| Every call site left calls an address three.dev does not forward to (a gateway, another provider's host, a private address); a library's own local server, such as Ollama, is `client_unsupported` instead | `address_unsupported` | The kind of address, and the provider or gateway it belongs to when it is a public service: `a host of another provider, Groq`, `a gateway, LiteLLM`, `a private address` |
+| Every call site left calls an address three.dev does not forward to (a gateway, another provider's host, a private address); a library's own local server, such as Ollama, is `client_unsupported` instead | `address_unsupported` | Six fixed parts, as **Name the address** below says |
 | The repository's checks fail after the change and you could not fix them | `checks_failed` | The kind of check that fails: tests, lint, types, build |
 | The user rejected the changes | `changes_rejected` | |
 | The user told you to stop | `cancelled` | |
@@ -552,16 +552,44 @@ no report without a reason, ever carries one: three.dev refuses it. One
 `detail` per report covers everything in it. With a reason that takes one and
 a client `other`, the reason's cause comes first, then `, client <package>`;
 with only a client `other`, it names the package, as the client table says.
-It says why, in your own words, in at most 120 characters, and names the
+It says why, in your own words except with `address_unsupported`, whose
+six parts **Name the address** gives, in at most 120 characters, and names the
 kind of thing, never which one: never a name, a path, code, an address, a
 key, a value, or anything copied from the user's files or from your
 message's "Not verified" line. A client's package name, as the code imports
-it, and the public provider or gateway an `address_unsupported` row allows
-are the only names it may carry. Use only letters, digits, spaces, and
-`. , - _ @ /`: no apostrophe, so `does not`, never `doesn't`. Good: `the build
-needs a private package registry`, `config comes from a vault loader, not
+it, and the gateway or provider and package **Name the address** allows are
+the only names it may carry; its other parts name no one. Use only letters,
+digits, spaces, and `. , - _ @ /`: no apostrophe, so `does not`, never
+`doesn't`. Good: `the build needs a private package registry`, `config comes from a vault loader, not
 env files`, `imports google-generativeai with async calls`. Bad: a variable
 name with the file that sets it.
+
+**Name the address.** The `detail` of `address_unsupported` is six fixed
+parts, all lowercase, separated by a comma and one space, with no full stop:
+
+```
+<kind>, <gateway or provider>, <api>, <sdk>, <language>, <hosting>
+```
+
+| Part | Its value |
+| --- | --- |
+| kind | `gateway`, a layer that forwards to providers, such as Helicone, LiteLLM or Cloudflare AI Gateway; `provider-host`, a provider's own API three.dev does not forward to, such as Groq, DeepSeek, Mistral or xAI; `private`, an address that works only inside the user's network (an IP, a one-word name, an internal name), whatever runs behind it. `private` wins over the other two |
+| gateway or provider | The public product or provider name, words joined by `-`: `helicone`, `litellm`, `cloudflare-ai-gateway`, `groq`, `vllm`. For `private`, the product behind it only when the code or config shows it. Otherwise `other`. Never the host |
+| api | The API the call speaks: `openai`, `anthropic`, `gemini`, `other` |
+| sdk | The package as the code imports it, such as `openai`, `@ai-sdk/openai` or `langchain_openai`. With no SDK, the HTTP package as imported (`requests`, `httpx`), or the built-in's name (`fetch`, `net/http`) |
+| language | `python`, `typescript`, `javascript`, `go`, `java`, `ruby`, `csharp`, `other` |
+| hosting | `saas`, `self-hosted`, or `unknown` when nothing shows it. A private address is always `self-hosted` |
+
+Name a product only from evidence in the code or config: a port number, such
+as 4000, is not evidence. No part carries a host, an IP, a path or a port.
+When call sites use different addresses, describe the one most of them use;
+on a tie, the first one found. Good:
+
+```
+gateway, litellm, openai, openai, python, self-hosted
+provider-host, deepseek, openai, openai, go, saas
+private, vllm, openai, openai, python, self-hosted
+```
 
 The `detail` is the last part, after any client part. With a reason that
 takes one, the three commands read:
