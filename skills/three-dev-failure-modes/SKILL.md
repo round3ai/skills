@@ -176,7 +176,10 @@ modes are explained in [references/filters.md](references/filters.md).
 If the result carries a `note`, pass it on: with no traffic, use the
 `three-dev-setup` skill; with none scored, widen the window once to 30 days and
 say so, then point to https://docs.three.dev/live-scoring/live-scoring.md and
-stop. With no mode but issues under Unmatched, read them as above. Why few
+stop. With no mode but provisional failure modes listed, take the most
+frequent as you would a failure mode and say it is provisional: three.dev
+replaces it when it names the use case's failure modes, and it cannot be
+rated or dismissed. With only issues under Unmatched, read them as above. Why few
 requests are scored, or why one was not, is answered by `live_scoring` in
 `list_use_cases` and the request's `scoring_status`, never by timestamps.
 
