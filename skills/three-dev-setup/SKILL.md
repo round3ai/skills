@@ -133,7 +133,7 @@ wiring.md and provider-address.md tell them apart:
 - **No worked example**: none on the page. Wire it last, per library-wiring.md.
 - **Unsupported**: a gateway, or ruled out by wiring.md or library-wiring.md. Not connected.
 
-If there are no LLM calls, report `no_llm_calls`, say so, and ask where they are.
+If there are none, stop and follow [No LLM calls](references/connect.md#no-llm-calls).
 
 ### Step 2: Group the calls into use cases
 
