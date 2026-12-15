@@ -2,7 +2,7 @@
 
 Contents: [Rules](#rules) · [The env file](#the-env-file) · [Start](#start) ·
 [Wait](#wait) · [Collect](#collect) · [Report](#report) ·
-[When a setup call fails](#when-a-setup-call-fails)
+[No LLM calls](#no-llm-calls) · [When a setup call fails](#when-a-setup-call-fails)
 
 The connection is a device flow: you ask three.dev for a code, the user
 approves it in the browser, and you collect a three.dev API key straight into
@@ -410,7 +410,7 @@ three.dev, sends no report.
 
 | What happened | `reason` | Its `detail` says |
 | --- | --- | --- |
-| The repository has no LLM calls. Run it just before you ask where they are | `no_llm_calls` | |
+| The repository has no LLM calls | `no_llm_calls` | One of four fixed values, as [No LLM calls](#no-llm-calls) says |
 | Call sites exist, and every one is unsupported | `client_unsupported` | |
 | A command was blocked or not approved | `command_refused` | The kind of command: an install, a network call, writing a file, running the app |
 | The user said no to the provider's address, and no call site is left | `provider_address_declined` | |
@@ -553,7 +553,8 @@ no report without a reason, ever carries one: three.dev refuses it. One
 a client `other`, the reason's cause comes first, then `, client <package>`;
 with only a client `other`, it names the package, as the client table says.
 It says why, in your own words except with `address_unsupported`, whose
-six parts **Name the address** gives, in at most 120 characters, and names the
+six parts **Name the address** gives, and `no_llm_calls`, whose value
+[No LLM calls](#no-llm-calls) gives, in at most 120 characters, and names the
 kind of thing, never which one: never a name, a path, code, an address, a
 key, a value, or anything copied from the user's files or from your
 message's "Not verified" line. A client's package name, as the code imports
@@ -633,6 +634,32 @@ Nothing in the answer is for the user, and none of it changes your message:
 
 If you work on after a report (the user asks you to fix or resume), report
 again when that work ends. The last report is the one that counts.
+
+## No LLM calls
+
+When Step 1 finds no LLM call site, three.dev has nothing to record here.
+Change no file and do not start the connection.
+
+1. Run the report, as [Report](#report) says, with `reason=no_llm_calls` and
+   the `detail` `asked`.
+2. Your message is this, with the folder's name and never its path:
+
+> I found no LLM calls in `<folder>`, so there is nothing for three.dev to record here.
+>
+> Is the code that calls a model in another folder or repository? Tell me the folder, or open your coding agent in that repository and run the setup prompt there.
+>
+> If your app does not call a model yet, see three.dev on a sample workspace: https://explore.three.dev/?ref=explore_setup_no_llm_calls
+
+3. Go by the answer. Each report is the same command with its own `detail`,
+   and each message ends your work:
+
+| The user says | Do | `detail` |
+| --- | --- | --- |
+| A folder you can read from here | Scan it as Step 1 says. With call sites, go on from Step 1 and report only how that work ends. | |
+| That folder has no LLM calls either | Report, then say "I found none in `<folder>` either." and give the sample workspace line from your first message. | `still none` |
+| The calls are in a repository you cannot read from here | Report, then say "Open your coding agent in that repository and run the setup prompt there." | `wrong folder` |
+| The app makes no LLM calls | Report, then give the sample workspace line from your first message. | `no llm feature` |
+| Nothing, or something else | Run nothing more. | |
 
 ## When a setup call fails
 
