@@ -1,6 +1,6 @@
 ---
 name: three-dev-setup
-description: Adds three.dev to a codebase so its LLM calls are recorded. Connects the app to the user's three.dev organization with one approval in the browser, finds every LLM call site, groups the calls into use cases, and routes them through the three.dev proxy (gate.three.dev) with the app's own provider key plus use case, session, and environment headers. Use when the user mentions three.dev, gate.three.dev, or X-Three headers, asks to record or monitor their LLM calls, or wants to set up, connect, or extend a three.dev integration. Covers OpenAI, Anthropic, Gemini, Azure OpenAI, OpenRouter, Concentrate, Portkey, Bedrock, LiteLLM, Vercel AI SDK, and LangChain and LangGraph clients. Not for investigating failure modes or reading recorded conversations; that is the three-dev-failure-modes skill.
+description: Adds three.dev to a codebase so its LLM calls are recorded. Connects the app to the user's three.dev organization with one approval in the browser, finds every LLM call site, groups the calls into use cases, and routes them through the three.dev proxy (gate.three.dev) with the app's own provider key plus use case, session, and environment headers. Use when the user mentions three.dev, gate.three.dev, or X-Three headers, asks to record or monitor their LLM calls, or wants to set up, connect, or extend a three.dev integration. Covers OpenAI, Anthropic, Gemini, Vertex AI, Azure OpenAI, OpenRouter, Concentrate, Portkey, Bedrock, LiteLLM, Vercel AI SDK, Pydantic AI, and LangChain and LangGraph clients. Not for investigating failure modes or reading recorded conversations; that is the three-dev-failure-modes skill.
 allowed-tools: Bash(curl -sS -X POST https://api.three.dev/api/v1/setup/status *)
 ---
 
@@ -26,15 +26,15 @@ three.dev MCP server, else a fetch tool returning `<page URL>.md` verbatim
 (index: https://docs.three.dev/llms.txt), else the copy under `references/`,
 which may lag. Read the sections for the code's clients, never a summary.
 
-The docs win except on where keys and the provider's address go, which
-wiring.md and provider-address.md decide, with how to read them.
+The docs win except on where keys and the provider's address go, which wiring.md,
+provider-address.md and vertex-ai.md decide, with how to read them.
 
 | Need | Live page | Local copy |
 | --- | --- | --- |
 | Installing the three.dev plugin and MCP server, per agent | https://docs.three.dev/getting-started/install.md | [references/install.md](references/install.md) |
 | The connection: every command, its outcomes, the env file | none | [references/connect.md](references/connect.md) |
 | Which key goes where; the provider's address; the diff review and the check call (together, the wiring files) | none | [references/wiring.md](references/wiring.md); [references/provider-address.md](references/provider-address.md); [references/check-request.md](references/check-request.md) |
-| Wiring a client the docs have no example for | none | [references/library-wiring.md](references/library-wiring.md) |
+| Vertex AI clients; wiring a client the docs have no example for | none | [references/vertex-ai.md](references/vertex-ai.md); [references/library-wiring.md](references/library-wiring.md) |
 | What each proxy error code means and how to fix it | none | [references/proxy-errors.md](references/proxy-errors.md) |
 | What the app's calls do when three.dev or the provider fails, and how to go around three.dev | https://docs.three.dev/sending-requests/failure-behavior.md | [references/failure-behavior.md](references/failure-behavior.md) |
 | Use-case header, how use cases get created | https://docs.three.dev/sending-requests/sending-requests.md | [references/sending-requests.md](references/sending-requests.md) |
@@ -121,13 +121,13 @@ markets, channels, customer types). Steps 2 and 4 depend on it.
 Scan for every LLM call site: `openai`, `anthropic`, `@anthropic-ai/sdk`,
 `@google/genai`, `google.genai`, `google.generativeai`, `litellm`, `langchain`,
 `@langchain/*`, `langgraph`, the Vercel `ai` SDK, Portkey's SDK (`portkey_ai`,
-`portkey-ai`), agent frameworks, other providers' SDKs, `bedrock-runtime` and
-`boto3` clients, the hosts `openrouter.ai`, `api.concentrate.ai`,
-`api.portkey.ai` and `aigw.portkey.ai`, and raw HTTP to a provider, an Azure
-OpenAI endpoint, or a gateway. Put each call site in one of five groups;
+`portkey-ai`), agent frameworks, other providers' SDKs, `vertexai`,
+`bedrock-runtime` and `boto3` clients, the hosts `openrouter.ai`, `api.concentrate.ai`,
+`aiplatform.googleapis.com`, `api.portkey.ai` and `aigw.portkey.ai`, and raw HTTP to a
+provider, an Azure OpenAI endpoint, or a gateway. Put each call site in one of five groups;
 wiring.md and provider-address.md tell them apart:
 
-- **Fixed address**: OpenAI, Anthropic, Gemini, OpenRouter, Concentrate, Portkey.
+- **Fixed address**: OpenAI, Anthropic, Gemini, OpenRouter, Concentrate, Portkey, and Vertex AI per vertex-ai.md.
 - **Own address**: Azure OpenAI, Bedrock, OpenAI's EU host, Portkey's `aigw.portkey.ai`, or an address in a setting.
 - **Already on three.dev**: it calls `gate.three.dev`. Keep it, and its slug.
 - **No worked example**: none on the page. Wire it last, per library-wiring.md.

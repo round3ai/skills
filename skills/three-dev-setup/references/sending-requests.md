@@ -43,6 +43,6 @@ Deleting a use case while requests still arrive under its slug creates it again.
 
 ## Next
 
-* [AI Providers Integration](https://docs.three.dev/sending-requests/ai-providers-integration.md): code examples for OpenAI, Anthropic, Gemini, Azure OpenAI, OpenRouter, Concentrate, Portkey, Amazon Bedrock, LiteLLM, the Vercel AI SDK, and LangChain.
+* [AI Providers Integration](https://docs.three.dev/sending-requests/ai-providers-integration.md): code examples for OpenAI, Anthropic, Gemini, Azure OpenAI, OpenRouter, Concentrate, Portkey, Amazon Bedrock, Vertex AI, LiteLLM, the Vercel AI SDK, LangChain, and Pydantic AI.
 * [Supported paths](https://docs.three.dev/sending-requests/supported-paths.md): advanced observability, session tagging, and request metadata.
 * [Failure behavior](https://docs.three.dev/sending-requests/failure-behavior.md): what your app's calls do when three.dev or your provider fails or a plan limit is reached, and how to keep them working.

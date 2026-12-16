@@ -2,7 +2,7 @@
 
 # Install the plugin and MCP server
 
-Install three.dev's official agent plugin (github.com/round3ai/skills) and MCP server in Claude Code, Codex, Pi, Cursor, GitHub Copilot, Kiro, Cline, and other coding agents. round3ai is the GitHub or
+Install three.dev's official agent plugin (github.com/round3ai/skills) and MCP server in Claude Code, Codex, Pi, Cursor, GitHub Copilot, Kiro, Cline, and other coding agents.
 
 three.dev's official agent plugin bundles the three.dev agent skills and the three.dev MCP server. It is published at [github.com/round3ai/skills](https://github.com/round3ai/skills). round3ai is the GitHub organization of round3, the company that builds three.dev.
 

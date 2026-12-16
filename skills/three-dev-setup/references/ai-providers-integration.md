@@ -2,11 +2,11 @@
 
 # AI Providers Integration
 
-Configure the three.dev proxy for OpenAI, Anthropic, Gemini, Azure OpenAI, OpenRouter, Concentrate, Portkey, Amazon Bedrock, LiteLLM, the Vercel AI SDK, and LangChain, with code examples per provider
+Configure the three.dev proxy for OpenAI, Anthropic, Gemini, Azure OpenAI, OpenRouter, Concentrate, Portkey, Amazon Bedrock, Vertex AI, LiteLLM, the Vercel AI SDK, LangChain, and Pydantic AI.
 
 The three.dev proxy supports multiple AI providers. Point your SDK at `gate.three.dev`, keep your provider key where the SDK sends it, send your three.dev API key in the `X-Three-Api-Key` header, and set the `X-Three-AI-Provider` header to route to the right backend. See [Send requests through the proxy](https://docs.three.dev/sending-requests/sending-requests.md) for the four changes every integration requires.
 
-This page covers [Provider examples](#provider-examples), [Choosing the target AI provider](#choosing-the-target-ai-provider), [Using your app's own provider key](#using-your-apps-own-provider-key), [Azure OpenAI](#azure-openai), [OpenRouter](#openrouter), [Concentrate](#concentrate), [Portkey](#portkey), [Amazon Bedrock](#amazon-bedrock), [Using LiteLLM](#using-litellm), [Vercel AI SDK](#vercel-ai-sdk), [LangChain and LangGraph](#langchain-and-langgraph), and [Storing your provider key in three.dev](#storing-your-provider-key-in-three.dev).
+This page covers [Provider examples](#provider-examples), [Choosing the target AI provider](#choosing-the-target-ai-provider), [Using your app's own provider key](#using-your-apps-own-provider-key), [Azure OpenAI](#azure-openai), [OpenRouter](#openrouter), [Concentrate](#concentrate), [Portkey](#portkey), [Amazon Bedrock](#amazon-bedrock), [Vertex AI](#vertex-ai), [LiteLLM](#litellm), [Vercel AI SDK](#vercel-ai-sdk), [LangChain and LangGraph](#langchain-and-langgraph), [Pydantic AI](#pydantic-ai), and [Storing your provider key in three.dev](#storing-your-provider-key-in-three.dev).
 
 ## Provider examples
 
@@ -363,7 +363,7 @@ for await (const chunk of stream) {
 
 <summary>Go</summary>
 
-With `google.golang.org/genai`. Set `Backend` to `genai.BackendGeminiAPI` so that the `GOOGLE_GENAI_USE_VERTEXAI` environment variable cannot switch the client to Vertex AI:
+With `google.golang.org/genai`. Set `Backend` to `genai.BackendGeminiAPI` so that the `GOOGLE_GENAI_USE_VERTEXAI` and `GOOGLE_GENAI_USE_ENTERPRISE` environment variables cannot switch the client to Vertex AI, which needs [its own setup](#vertex-ai):
 
 {% code overflow="wrap" %}
 
@@ -424,9 +424,14 @@ func main() {
 
 </details>
 
-{% hint style="warning" %}
-Vertex AI mode (`vertexai=True` in Python, `vertexai: true` in TypeScript, `genai.BackendVertexAI` in Go, or the `GOOGLE_GENAI_USE_VERTEXAI` environment variable) authenticates with Google Cloud credentials and cannot go through the proxy. Use the Gemini API mode with an API key.
-{% endhint %}
+{% hint style="info" %}
+These examples call the Gemini API with an API key. A client in Vertex AI mode signs in with Google Cloud credentials and needs `x-three-ai-provider: vertex_ai`. See [Vertex AI](#vertex-ai). These settings turn that mode on:
+
+* Python: `vertexai=True` or `enterprise=True`
+* TypeScript: `vertexai: true` or `enterprise: true`
+* Go: `genai.BackendVertexAI` or `genai.BackendEnterprise`
+* Environment variables: `GOOGLE_GENAI_USE_VERTEXAI` or `GOOGLE_GENAI_USE_ENTERPRISE`
+  {% endhint %}
 
 The deprecated `google-generativeai` Python SDK uses gRPC by default, which cannot go through the proxy. Migrate to `google-genai`. Until then, call `genai.configure` with `transport="rest"`, `client_options={"api_endpoint": "https://gate.three.dev"}`, and the three.dev headers as `default_metadata` tuples. Its async calls, such as `generate_content_async`, fail with the REST transport.
 
@@ -543,11 +548,11 @@ func main() {
 
 ## Choosing the target AI provider
 
-Specify the AI provider for each request with the `X-Three-AI-Provider` header. Supported values are `openai`, `anthropic`, `gemini`, `azure_openai`, `amazon_bedrock_runtime`, `openrouter`, `concentrate`, and `portkey`. Send it on every request: it tells the proxy which provider your key is for. When the request carries your app's own provider key, the header is required. Without it, the proxy can only use the provider of a default key [stored in three.dev](#storing-your-provider-key-in-three.dev), and with no stored default key the call fails with `401 ai_provider_key_missing`. The proxy refuses an unknown value with `400 invalid_ai_provider`.
+Specify the AI provider for each request with the `X-Three-AI-Provider` header. Supported values are `openai`, `anthropic`, `gemini`, `azure_openai`, `amazon_bedrock_runtime`, `vertex_ai`, `openrouter`, `concentrate`, and `portkey`. Send it on every request: it tells the proxy which provider your key is for. When the request carries your app's own provider key, the header is required. Without it, the proxy can only use the provider of a default key [stored in three.dev](#storing-your-provider-key-in-three.dev), and with no stored default key the call fails with `401 ai_provider_key_missing`. The proxy refuses an unknown value with `400 invalid_ai_provider`.
 
 ## Using your app's own provider key
 
-Your app keeps its provider key where the SDK sends it today: the SDK's API key, or a header such as `x-api-key` or `x-goog-api-key`. Send your three.dev API key in the `X-Three-Api-Key` header. The proxy forwards the provider key to your provider unchanged. Every example on this page uses this form.
+Your app keeps its provider key where the SDK sends it today: the SDK's API key, or a header such as `x-api-key` or `x-goog-api-key`. Send your three.dev API key in the `X-Three-Api-Key` header. The proxy forwards the provider key to your provider unchanged. Every example on this page uses this form. On Vertex AI, the credential is the Google Cloud token your app gets when it signs in, and the proxy forwards it the same way.
 
 A request that sends your app's own provider key reaches your provider even when the proxy cannot check its three.dev API key. See [Failure behavior](https://docs.three.dev/sending-requests/failure-behavior.md).
 
@@ -559,14 +564,15 @@ When your app calls Azure OpenAI, Amazon Bedrock Runtime, OpenAI's EU host, or P
 
 The header accepts only each provider's own hosts, over `https`:
 
-| `X-Three-AI-Provider`    | Hosts                                                                                                                      |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `openai`                 | `api.openai.com`, `eu.api.openai.com`                                                                                      |
-| `azure_openai`           | `<RESOURCE_NAME>.openai.azure.com`, `<RESOURCE_NAME>.services.ai.azure.com`, `<RESOURCE_NAME>.cognitiveservices.azure.com` |
-| `amazon_bedrock_runtime` | `bedrock-runtime.<AWS_REGION>.amazonaws.com`                                                                               |
-| `portkey`                | `api.portkey.ai`, `aigw.portkey.ai`                                                                                        |
+| `X-Three-AI-Provider`    | Hosts                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openai`                 | `api.openai.com`, `eu.api.openai.com`                                                                                                       |
+| `azure_openai`           | `<RESOURCE_NAME>.openai.azure.com`, `<RESOURCE_NAME>.services.ai.azure.com`, `<RESOURCE_NAME>.cognitiveservices.azure.com`                  |
+| `amazon_bedrock_runtime` | `bedrock-runtime.<AWS_REGION>.amazonaws.com`                                                                                                |
+| `vertex_ai`              | `aiplatform.googleapis.com`, `aiplatform.us.rep.googleapis.com`, `aiplatform.eu.rep.googleapis.com`, `<LOCATION>-aiplatform.googleapis.com` |
+| `portkey`                | `api.portkey.ai`, `aigw.portkey.ai`                                                                                                         |
 
-Other providers need no header. The proxy refuses any other host, such as a company gateway or a service that speaks a provider's API; keep the app calling those directly. Keep query parameters such as `api-version` in the SDK's options, not in the header.
+Vertex AI does not need the header: the proxy picks the host from the location in the request's path. Other providers need no header either. The proxy refuses any other host, such as a company gateway or a service that speaks a provider's API; keep the app calling those directly. Keep query parameters such as `api-version` in the SDK's options, not in the header.
 
 For examples, see [Azure OpenAI](#azure-openai) and [Amazon Bedrock](#amazon-bedrock).
 
@@ -1290,7 +1296,165 @@ Use the full Bedrock model ID in your requests (for example, `us.anthropic.claud
 | **SigV4 clients** (`aws_access_key` + `aws_secret_key`) | SigV4 signatures are bound to the destination URL and become invalid when forwarded through a proxy. |
 | {% endhint %}                                           |                                                                                                      |
 
-## Using LiteLLM
+## Vertex AI
+
+Call Gemini, Claude, gpt-oss, and Muse on Google Cloud's Vertex AI, which Google has renamed the Gemini platform. Your app keeps signing in to Google Cloud as it does today. The proxy forwards the Google Cloud token and three.dev does not store it, so there is no Vertex AI key to add in three.dev.
+
+Set `X-Three-AI-Provider: vertex_ai`. The proxy calls the Vertex AI host of the location your client uses, so no provider base URL is needed. For Pydantic AI, see [Pydantic AI](#pydantic-ai).
+
+### Google GenAI SDK
+
+Set the base URL to `https://gate.three.dev`, without an API version. Pass both `project` and `location` in code, even when your app sets `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. With a custom base URL, the SDK ignores those variables, and the call fails with `401 ai_provider_key_missing`. Storing a key in three.dev does not fix that error.
+
+{% tabs %}
+{% tab title="Python" %}
+{% code overflow="wrap" %}
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client(
+    vertexai=True,
+    project="<GOOGLE_CLOUD_PROJECT>",
+    location="global",
+    http_options=types.HttpOptions(
+        base_url="https://gate.three.dev",
+        headers={
+            "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+            "X-Three-Use-Case": "<USE_CASE_SLUG>",
+            "X-Three-AI-Provider": "vertex_ai",
+        },
+    ),
+)
+
+response = client.models.generate_content(model="gemini-3.8-flash", contents="Hello!")
+print(response.text)
+```
+
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+### Anthropic SDK
+
+The base URL ends in `/v1`, unlike the `Anthropic` client's. Claude on Vertex AI refuses `https://` image links: send images as base64.
+
+{% tabs %}
+{% tab title="Python" %}
+{% code overflow="wrap" %}
+
+```python
+from anthropic import AnthropicVertex
+
+client = AnthropicVertex(
+    project_id="<GOOGLE_CLOUD_PROJECT>",
+    region="global",
+    base_url="https://gate.three.dev/v1",
+    default_headers={
+        "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+        "X-Three-Use-Case": "<USE_CASE_SLUG>",
+        "X-Three-AI-Provider": "vertex_ai",
+    },
+)
+
+message = client.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(message.content)
+```
+
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+### OpenAI SDK
+
+The base URL is `https://gate.three.dev` plus Vertex AI's own path. A Google Cloud token lasts one hour by default, so `api_key` is a function that renews it.
+
+#### Gemini and gpt-oss
+
+These models use the Chat Completions API. Put the publisher in the model name: `google/gemini-3.8-flash` or `openai/gpt-oss-120b-maas`. three.dev shows the model without it, as `gemini-3.8-flash`. When streaming, pass `stream_options={"include_usage": True}` so that three.dev can record tokens and cost.
+
+{% tabs %}
+{% tab title="Python" %}
+{% code overflow="wrap" %}
+
+```python
+import google.auth
+from google.auth.transport.requests import Request
+from openai import OpenAI
+
+credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+
+
+def google_token() -> str:
+    if not credentials.valid:
+        credentials.refresh(Request())
+    return credentials.token
+
+
+client = OpenAI(
+    base_url="https://gate.three.dev/v1/projects/<GOOGLE_CLOUD_PROJECT>/locations/global/endpoints/openapi",
+    api_key=google_token,
+    default_headers={
+        "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+        "X-Three-Use-Case": "<USE_CASE_SLUG>",
+        "X-Three-AI-Provider": "vertex_ai",
+    },
+)
+
+response = client.chat.completions.create(model="google/gemini-3.8-flash", messages=[{"role": "user", "content": "Hello!"}])
+print(response.choices[0].message.content)
+```
+
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+#### Muse
+
+Muse uses the Responses API, on the `global` location only. Muse Ember 1.1 reasons at `max` effort by default; this example sets `low` and limits the output.
+
+{% tabs %}
+{% tab title="Python" %}
+{% code overflow="wrap" %}
+
+```python
+import google.auth
+from google.auth.transport.requests import Request
+from openai import OpenAI
+
+credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+
+
+def google_token() -> str:
+    if not credentials.valid:
+        credentials.refresh(Request())
+    return credentials.token
+
+
+client = OpenAI(
+    base_url="https://gate.three.dev/v1/projects/<GOOGLE_CLOUD_PROJECT>/locations/global/publishers/meta/v1",
+    api_key=google_token,
+    default_headers={
+        "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+        "X-Three-Use-Case": "<USE_CASE_SLUG>",
+        "X-Three-AI-Provider": "vertex_ai",
+    },
+)
+
+response = client.responses.create(model="muse-ember-1.1", input="Hello!", reasoning={"effort": "low"}, max_output_tokens=2000)
+print(response.output_text)
+```
+
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
+## LiteLLM
 
 [LiteLLM](https://github.com/BerriAI/litellm) provides a unified Python interface for calling multiple LLM providers. Use the `Router` to configure per-provider settings when integrating with three.dev. Set the `api_base` and `X-Three-AI-Provider` header for each deployment based on the provider examples above.
 
@@ -1516,7 +1680,7 @@ Both styles work with the Responses API (`azure("<AZURE_DEPLOYMENT_NAME>")`) and
 {% endtab %}
 {% endtabs %}
 
-* **Anthropic needs `/v1`.** The AI SDK's Anthropic base URL includes `/v1` (its default is `https://api.anthropic.com/v1`), unlike the Anthropic SDK examples above. Without `/v1`, requests fail.
+* **Anthropic needs `/v1`.** The AI SDK's Anthropic base URL includes `/v1` (its default is `https://api.anthropic.com/v1`), unlike the `Anthropic` client in the examples above. Without `/v1`, requests fail.
 * **Use a provider instance, not the default export.** The default exports, such as `import { openai } from "@ai-sdk/openai"` and likewise `anthropic`, `google`, and `azure`, cannot carry the three.dev headers. Setting `OPENAI_BASE_URL` to `gate.three.dev` with the default export fails with `401 three_dev_api_key_missing`. Create an instance with `createOpenAI`, `createAnthropic`, `createGoogleGenerativeAI`, or `createAzure` and use it everywhere the default export was used.
 * **Set the session per request.** Headers passed to `generateText` or `streamText` merge with the instance's headers, and the per-call value wins. For example, `generateText({ model, prompt, headers: { "x-three-session-id": sessionId } })`. See [Supported paths](https://docs.three.dev/sending-requests/supported-paths.md) for sessions and tags.
 
@@ -2268,6 +2432,75 @@ The `options.headers` form works only with `ChatOpenAI`. With `ChatAnthropic`, i
 
 In Python, both session examples work with `ChatOpenAI` and `ChatAnthropic`.
 
+## Pydantic AI
+
+[Pydantic AI](https://pydantic.dev/docs/ai/) models call your AI provider through an SDK client. Point the client at the proxy, add the three.dev headers, and pass it to the model's provider, then use the agent as before. These examples call models on [Vertex AI](#vertex-ai).
+
+{% tabs %}
+{% tab title="Gemini on Vertex AI" %}
+Put the three.dev headers on the Google client and pass it to `GoogleCloudProvider`. Pass both `project` and `location` in code: with a custom base URL, the client ignores `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. To set `X-Three-Session-ID` on a run, pass it alone in the run's `extra_headers`. `timeout` is in milliseconds: 20 minutes, the one Pydantic AI sets on its own client.
+
+{% code overflow="wrap" %}
+
+```python
+from google import genai
+from google.genai import types
+from pydantic_ai import Agent
+from pydantic_ai.models.google import GoogleModel
+from pydantic_ai.providers.google_cloud import GoogleCloudProvider
+
+client = genai.Client(
+    vertexai=True,
+    project="<GOOGLE_CLOUD_PROJECT>",
+    location="global",
+    http_options=types.HttpOptions(
+        base_url="https://gate.three.dev",
+        timeout=1_200_000,
+        headers={
+            "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+            "X-Three-Use-Case": "<USE_CASE_SLUG>",
+            "X-Three-AI-Provider": "vertex_ai",
+        },
+    ),
+)
+agent = Agent(GoogleModel("gemini-3.8-flash", provider=GoogleCloudProvider(client=client)))
+
+print(agent.run_sync("Hello!").output)
+```
+
+{% endcode %}
+{% endtab %}
+
+{% tab title="Claude on Vertex AI" %}
+The base URL ends in `/v1`. Claude on Vertex AI refuses `https://` image links: send images as base64.
+
+{% code overflow="wrap" %}
+
+```python
+from anthropic import AsyncAnthropicVertex
+from pydantic_ai import Agent
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
+
+client = AsyncAnthropicVertex(
+    project_id="<GOOGLE_CLOUD_PROJECT>",
+    region="global",
+    base_url="https://gate.three.dev/v1",
+    default_headers={
+        "X-Three-Api-Key": "<THREE_DEV_API_KEY>",
+        "X-Three-Use-Case": "<USE_CASE_SLUG>",
+        "X-Three-AI-Provider": "vertex_ai",
+    },
+)
+agent = Agent(AnthropicModel("claude-sonnet-5-5", provider=AnthropicProvider(anthropic_client=client)))
+
+print(agent.run_sync("Hello!").output)
+```
+
+{% endcode %}
+{% endtab %}
+{% endtabs %}
+
 ## Storing your provider key in three.dev
 
 Instead of sending your provider key with each request, you can add it on the [AI Provider Keys](https://app.three.dev/goto/ai-provider-keys?ref=docs-ai-providers-integration) page. The proxy then sends the stored key to your provider with each request.
@@ -2298,6 +2531,7 @@ On the AI Provider Keys page:
 * For Azure OpenAI, enter your API key and your resource's endpoint URL, for example `https://my-resource.openai.azure.com`.
 * For Amazon Bedrock, select **Amazon Bedrock**, choose Runtime, select your AWS region, and enter your Bedrock API key. three.dev derives the endpoint from the region.
 * Mark one key as the **Default Provider** to use it for requests that send no `X-Three-AI-Provider` header. A request that names a provider with no stored key fails with `401 ai_provider_key_missing`.
+* Vertex AI credentials cannot be stored. Keep signing in to Google Cloud in your app. See [Vertex AI](#vertex-ai).
 
 Some clients need a placeholder key:
 
