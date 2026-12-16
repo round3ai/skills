@@ -251,8 +251,8 @@ only on a last chunk, and only when the request asks for it; without it
 three.dev records the call with no tokens and no cost. A streamed call
 (`chat.completions.create(..., stream=True)`, the SDK's
 `chat.completions.stream(...)`, or raw HTTP to `/chat/completions` with
-`"stream": true`) to OpenAI, OpenRouter, Concentrate, or Portkey gets
-`stream_options` with `include_usage` set to true, only when the call goes
+`"stream": true`) to OpenAI, OpenRouter, Concentrate, Portkey, or Vertex AI
+gets `stream_options` with `include_usage` set to true, only when the call goes
 through three.dev: under the same test that points the client at
 `gate.three.dev`, not the key alone.
 
@@ -271,7 +271,7 @@ for chunk in stream:
 - `through_three_dev` is the flag [above](#every-wired-client). When the
   same call site can also reach Azure OpenAI or Gemini through three.dev,
   test the provider too: the option goes only to OpenAI, OpenRouter,
-  Concentrate, and Portkey. In TypeScript, add
+  Concentrate, Portkey, and Vertex AI. In TypeScript, add
   `...(throughThreeDev ? { stream_options: { include_usage: true } } : {})`
   to the call's options; in raw HTTP, set the field in the body under the
   same test.
@@ -392,9 +392,12 @@ does not save:
   three.dev branch then replaces its `client`, a field LangChain never
   saves, with a Gen AI SDK `Client` built from the same settings the
   installed class gives its own (its source shows them: in 4.4, the key,
-  `api_version`, `client_args`, and `additional_headers`), plus the proxy
-  address and every `X-Three-*` header. Only when the model's client is not
-  in Vertex AI mode (`client.vertexai`).
+  `client_args`, and `additional_headers`) and the API version its client
+  uses, which LangChain picks when the app sets none, plus the proxy
+  address and every `X-Three-*` header. The example below leaves a model in
+  Vertex AI mode (`client.vertexai`) as it was; when the code, the README, or
+  a template can turn that mode on, take
+  [vertex-ai.md's](vertex-ai.md#langchain), which wires both.
 - LangChain.js classes: on a `fetch` wrapper, given as `configuration.fetch`
   (`clientOptions.fetch` for `ChatAnthropic`). When the app already passes a
   `fetch`, the wrapper calls it.
@@ -495,12 +498,14 @@ from google.genai.types import HttpOptions
 
 llm = ChatGoogleGenerativeAI(model="gemini-3-flash-preview")
 three_dev_key = os.environ.get("THREE_DEV_API_KEY")
-if three_dev_key and not llm.client.vertexai:
+found = getattr(llm.client, "_api_client", None)
+api_version = getattr(getattr(found, "_http_options", None), "api_version", None)
+if three_dev_key and api_version and not llm.client.vertexai:
     llm.client = Client(
         api_key=llm.google_api_key.get_secret_value(),
         http_options=HttpOptions(
             base_url="https://gate.three.dev",
-            api_version=llm.api_version,
+            api_version=api_version,
             headers={
                 **(llm.additional_headers or {}),
                 "X-Three-Api-Key": three_dev_key,
@@ -528,6 +533,7 @@ page's example for the exact client shows it.
 | OpenAI with EU data residency: `https://eu.api.openai.com/v1` | `https://gate.three.dev/v1` | `X-Three-AI-Provider-BaseURL: https://eu.api.openai.com/v1` | nothing |
 | Anthropic SDK or LangChain's `ChatAnthropic`: `Anthropic()`, `ChatAnthropic()` | `https://gate.three.dev` | none | nothing |
 | Google's GenAI SDK: `genai.Client()`, `new GoogleGenAI()`, `genai.NewClient(...)` | `https://gate.three.dev`, with no API version: the SDK adds it, and the app's `api_version` stays | none | nothing |
+| Vertex AI: a GenAI client in Vertex AI mode, `AnthropicVertex()`, Pydantic AI's `GoogleCloudProvider`, or an `aiplatform.googleapis.com` address | As [vertex-ai.md](vertex-ai.md) says for the client | none, unless the app names another host | nothing |
 | Vercel AI SDK's Anthropic provider: `createAnthropic()` or `anthropic` | `https://gate.three.dev/v1` | none | nothing |
 | Gemini through its OpenAI-compatible URL | `https://gate.three.dev/v1beta/openai` | none | nothing |
 | OpenRouter: `https://openrouter.ai/api/v1` | `https://gate.three.dev/v1` | none | nothing |
@@ -574,14 +580,15 @@ TypeScript, `HTTPOptions` in Go), keeping its API version, timeout, and
 retries; per-call headers go in the call's config, under the same test as
 [per-call headers](#every-wired-client).
 
-- Vertex AI mode (`vertexai=True`, `vertexai: true`, `genai.BackendVertexAI`,
-  or the `GOOGLE_GENAI_USE_VERTEXAI` or `GOOGLE_GENAI_USE_ENTERPRISE`
-  variable) cannot go through the proxy. When the code sets it, leave the
-  client unchanged. When a variable can set it, the code decides per run:
-  build the client as before, and wire it only when it is not in Vertex AI
-  mode (`client.vertexai` in Python, when the installed SDK has it). Never
-  pin Go's `Backend` to `genai.BackendGeminiAPI` as the page does: a
-  deployment that runs on Vertex AI would break.
+- Vertex AI mode: an argument (`vertexai`, or its other name `enterprise`;
+  `genai.BackendVertexAI` or `genai.BackendEnterprise` in Go) or a variable (`GOOGLE_GENAI_USE_VERTEXAI`,
+  `GOOGLE_GENAI_USE_ENTERPRISE`) puts the same client on Vertex AI. When the
+  code, the README, or a template names one, wire the client as
+  [vertex-ai.md](vertex-ai.md#googles-genai-sdk) says, which covers both
+  modes. Otherwise use the example below: a deployment that sets the variable
+  keeps its client as before (`client.vertexai` in Python, when the installed
+  SDK has it). Never pin Go's `Backend` to `genai.BackendGeminiAPI` as the
+  page does: a deployment that runs on Vertex AI would break.
 - A client the app also uses for the Live API (`client.aio.live`,
   `ai.live`) stays unchanged: its WebSocket follows the base URL to the
   proxy and fails. Step 6 gets "Not connected: `<file>`, the same client
@@ -635,5 +642,5 @@ Leave these unchanged and report them as not connected:
 - a Vercel AI SDK model given as a plain string (`model: "openai/gpt-5"`) or
   through `gateway(...)` from `ai` or `@ai-sdk/gateway`: those calls go to
   Vercel's AI Gateway, which the page does not cover;
-- Google's SDKs set to Vertex AI mode in the code, and Gemini's Live API
-  (`client.aio.live`, `ai.live`), which uses WebSockets.
+- the Vertex AI SDKs that use gRPC, as [vertex-ai.md](vertex-ai.md#what-goes-through)
+  lists them, and Gemini's Live API (`client.aio.live`, `ai.live`), which uses WebSockets.

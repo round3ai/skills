@@ -26,14 +26,15 @@ A client is wired this way when all of these hold:
   plain HTTPS.
 - The code can set its base URL and add headers, or give it an HTTP client
   or a `fetch` the wiring builds.
-- It sends the provider key in a header (`Authorization`, `x-api-key`,
+- It sends the provider key, or a Google Cloud token, in a header (`Authorization`, `x-api-key`,
   `api-key`, `x-goog-api-key`, `x-portkey-api-key`), never in the URL.
 
 Everything else is unsupported, left unchanged, and reported as not connected:
 
 - AWS clients signed with access keys (SigV4): the signature breaks on the
   way through the proxy;
-- Google's SDKs set to Vertex AI, which sign in with Google credentials;
+- the Vertex AI SDKs that use gRPC, as
+  [vertex-ai.md](vertex-ai.md#what-goes-through) lists them;
 - local or private addresses (Ollama on `localhost`, a host on the internal
   network): the proxy cannot reach them;
 - a gateway or a host that speaks a provider's API, such as Vercel's AI
@@ -63,8 +64,9 @@ the check shows whether the request survives.
 - **Find in the source**, before writing anything:
   - how the request URL is built from the base URL, and every setting that
     can change where or how it sends: a variable the library reads by itself,
-    a region, a mode (Google's SDKs switch to Vertex AI from a variable), a
-    host written into the library;
+    a region, a mode (Google's SDKs switch to Vertex AI from a variable,
+    which changes `X-Three-AI-Provider` and needs the project and location,
+    as [vertex-ai.md](vertex-ai.md) says), a host written into the library;
   - where default headers go, and which header carries the provider key;
   - how a response header is read.
 
@@ -110,7 +112,9 @@ minimal diff. Only the code's shape comes from the library.
 The check request of [wiring.md](check-request.md#the-check-request), with these
 differences:
 
-- **Ask check-request.md's "Is the provider key there?" first**, as for any client.
+- **Ask check-request.md's "Is the provider key there?" first**, as for any
+  client, or on Vertex AI vertex-ai.md's
+  [Is the Google sign-in there?](vertex-ai.md#is-the-google-sign-in-there).
 - **Without the provider key here**, send no check, and never give a
   provider key a made-up value, on a command or in a file. When no wired
   provider has its key here, the client stays and waits for the user's

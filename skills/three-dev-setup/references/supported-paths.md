@@ -17,9 +17,11 @@ When one of these interaction methods is used, additional information appears in
 
 With [Concentrate](https://docs.three.dev/sending-requests/ai-providers-integration.md#concentrate) (`X-Three-AI-Provider: concentrate`), the proxy also records System One calls (`/v1/systemone`), which serve TypeSafe's Jev models, with full details: messages, tokens, and cost.
 
+With [Vertex AI](https://docs.three.dev/sending-requests/ai-providers-integration.md#vertex-ai) (`X-Three-AI-Provider: vertex_ai`), the same APIs are recorded with full details on Vertex AI's paths, under `/<VERSION>/projects/<PROJECT>/locations/<LOCATION>`: `publishers/google/models/<MODEL>:generateContent` and `:streamGenerateContent`, `publishers/anthropic/models/<MODEL>:rawPredict` and `:streamRawPredict`, `endpoints/openapi/chat/completions`, and `publishers/<PUBLISHER>/v1/responses`.
+
 Gemini's `countTokens` and cached contents endpoints are recorded with high-level details only. Gemini files and batches go through the proxy but are not recorded. Live API sessions go through the proxy but are not recorded.
 
-The proxy forwards requests with a body over 10 MB, or a response over 100 MB, without recording them. With Gemini, this applies to calls with large inline images, audio, or video; upload the media with the Files API and reference it instead.
+The proxy forwards requests with a body over 10 MB, or a response over 100 MB, without recording them. With the Gemini API, this applies to calls with large inline images, audio, or video; upload the media with the Files API and reference it instead.
 
 ## Specifying the session ID
 

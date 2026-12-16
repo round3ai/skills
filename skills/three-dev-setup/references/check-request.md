@@ -170,7 +170,8 @@ three.dev.
   option: it carries the model's address and headers. For
   `ChatGoogleGenerativeAI`, call `client.models.generate_content` with the
   header in `config={"http_options": {"headers": {...}}}`, and read
-  `sdk_http_response.headers` on its answer. Only a model that holds no SDK
+  `sdk_http_response.headers` on its answer. A Pydantic AI model holds its
+  SDK client as `model.client`: call it the same way. Only a model that holds no SDK
   client is proven by the count, as above.
 - Pipe the output of every command that runs the app's code or the wiring
   through this filter: the check, an import, the key check below, a script
@@ -207,7 +208,10 @@ set -o pipefail; <command> 2>&1 | sed -E 's#^[A-Za-z0-9+/=]{40,}$#[redacted]#; s
   set here; I checked `<provider>` instead." The question in "No provider
   key here" comes only when no wired provider has its key here.
 
-**Is the provider key there?** Follow the key the client gets back to where
+**Is the provider key there?** For a client that signs in to Vertex AI with
+Google credentials, ask
+[vertex-ai.md's question](vertex-ai.md#is-the-google-sign-in-there) instead.
+For any other, follow the key the client gets back to where
 it comes from: its argument, then the variable, config field, or settings
 object that fills it. Only that source answers. When settings choose between
 providers, ask about each one's key or setting, never a value, and check the

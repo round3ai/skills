@@ -19,6 +19,7 @@ only under that provider's `X-Three-AI-Provider` value:
 | `azure_openai` | `<resource>.openai.azure.com`, `<resource>.services.ai.azure.com`, `<resource>.cognitiveservices.azure.com` |
 | `amazon_bedrock_runtime` | `bedrock-runtime.<region>.amazonaws.com` |
 | `portkey` | `api.portkey.ai`, `aigw.portkey.ai` |
+| `vertex_ai` | `aiplatform.googleapis.com`, `<location>-aiplatform.googleapis.com`, `aiplatform.us.rep.googleapis.com`, `aiplatform.eu.rep.googleapis.com` |
 
 `<resource>` and `<region>` are one DNS label each. Any other base URL cannot
 go through three.dev: a company gateway, a host that speaks a provider's API
@@ -61,7 +62,8 @@ app's path starts with, that part is sent once:
 - A request the app sends to `/v1/chat/completions`, `/v1/responses`,
   `/v1/messages`, or Gemini's `/<version>/models/<model>:generateContent` and
   `:streamGenerateContent` on the proxy is recorded with its messages and
-  tokens, whatever path the header carries. Other requests, embeddings
+  tokens, whatever path the header carries. So are Vertex AI's forms of them,
+  with the project and location in the app's path. Other requests, embeddings
   included, are recorded with high-level details only. A model three.dev has no price for is
   recorded without a cost.
 
@@ -86,7 +88,8 @@ Whichever row it comes from, the value names one of the hosts
 [above](#the-providers-address), or the call site stays unchanged and is
 reported as not connected.
 
-OpenAI's EU host needs no question: it names no resource of the user's.
+OpenAI's EU host and Vertex AI's hosts need no question: they name no
+resource of the user's.
 For Azure OpenAI and Bedrock, **ask before adding the header.** Show the
 value, or the setting it will be read from, and add the header only after
 the user says yes. This is one question, answered yes or no; put everything
@@ -129,7 +132,8 @@ that same setting when the app runs. You never need its value, so never ask
 for it and never look it up; for an Azure OpenAI or Bedrock address, the
 consent question above still comes first, naming the setting. This covers
 the SDK's own variable too (`OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`,
-Google's `GOOGLE_GEMINI_BASE_URL`, LangChain's `OPENAI_API_BASE` and
+Google's `GOOGLE_GEMINI_BASE_URL` and `GOOGLE_VERTEX_BASE_URL`,
+`ANTHROPIC_VERTEX_BASE_URL`, LangChain's `OPENAI_API_BASE` and
 `ANTHROPIC_API_URL`) when the code, the README, or the env template uses it:
 a fixed proxy address on the client would silently override it. The
 installed class's source names the variables it reads.
@@ -177,6 +181,12 @@ else:
   followed by `/openai/v1/?` for an OpenAI-format client and by `/?` alone
   for the `AzureOpenAI` classes and `AzureChatOpenAI`, so a deployment path
   (`/openai/deployments/<name>`) builds the client as before. For Bedrock: `https://bedrock-runtime\.[a-z]{2}(-[a-z]+)+-[0-9]+\.amazonaws\.com/?`.
+  For Vertex AI: `https://(aiplatform|(us|eu|[a-z]+-[a-z]+[0-9]+)-aiplatform|aiplatform\.(us|eu)\.rep)\.googleapis\.com`,
+  followed by `/v1/?` for `AnthropicVertex` and `/?` for Google's GenAI SDK.
+  For an OpenAI-format client it is followed by
+  `(/v1(beta1)?/projects/[A-Za-z0-9._~-]+/locations/[a-z0-9-]+/[A-Za-z0-9._~/-]+)`,
+  and the client points at `https://gate.three.dev` with that matched path,
+  the one part of a value the wiring may take out.
 - The path is the one the SDK's default address ends in, because the SDK
   adds only what comes after it (`/chat/completions`, `/messages`): `/v1`
   for an OpenAI-format client on OpenAI and the Vercel AI SDK's Anthropic
