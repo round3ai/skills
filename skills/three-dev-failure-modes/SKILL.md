@@ -22,15 +22,19 @@ skill again; make the call the prompt names, or start at Step 0.
 With none of them in your tools (an `authenticate` tool alone means signed
 out), stop: make no edits, and do not search the code or the web for the ids.
 Never install the server, sign in or edit its configuration yourself, and
-never call `authenticate`. Tell the user what to do:
+never call `authenticate`. Give the fix below, not just "install or sign in":
 
-- In Codex, run `codex mcp list`. If `three-dev` is listed, whatever its Auth
-  column says, ask the user to run `codex mcp login three-dev`, restart Codex
-  and paste the prompt again.
+- In Codex, before you answer, run this check; it only reads, so "stop" allows
+  it: `codex mcp list; echo "SSH: ${SSH_CONNECTION:+yes}"`. If `three-dev` is
+  listed, whatever its Auth column says, ask the user to run
+  `codex mcp login three-dev`, restart Codex and paste the prompt again. If it
+  prints `SSH: yes`, or the user says Codex runs on a remote machine, give
+  `codex mcp login three-dev --no-browser` instead. If you did not run it, give
+  both commands and say which is for a remote machine. The remote steps are at
+  https://docs.three.dev/for-ai-agents/mcp-server#codex-on-a-remote-server
 - In Claude Code, when `three-dev` needs sign-in, ask the user to sign in with
   `/mcp` and paste the prompt again.
-- With no `three-dev` server, point to
-  https://github.com/round3ai/skills#install-by-hand.
+- With no `three-dev` server, point to https://docs.three.dev/getting-started/install.
 
 If the user's code is not sending traffic through three.dev yet, or `list_use_cases`
 returns nothing, stop and use the `three-dev-setup` skill first.
@@ -62,12 +66,11 @@ format your client prescribes; never compose an app URL yourself.
 ## What the numbers mean
 
 - **Only a sample is scored.** Live scoring runs on the use case's sampling
-  rate, lowered on a busy use case so its daily cap lasts the day. A mode's
-  rate is its `request_count / totals.scored_requests`; the use case's is
-  `totals.requests_with_issues / totals.scored_requests`.
-  Never divide by `total_requests`, never state a rate without its
-  denominator, and never report an issue count as if it were the share of
-  all traffic.
+  rate, lowered on a busy use case so its daily cap lasts the day. A mode's rate
+  is its `request_count / totals.scored_requests`; the use case's is
+  `totals.requests_with_issues / totals.scored_requests`. Never divide by
+  `total_requests`, never state a rate without its denominator, and never report
+  an issue count as if it were the share of all traffic.
 - **Issues and requests differ**: a request can hold several issues, so the
   modes' request counts do not add up to `requests_with_issues`.
 - **Windows** are RFC3339 with an offset (`2026-09-01T00:00:00Z`), `to`
@@ -160,13 +163,12 @@ further. Otherwise take the mode the user named, or pick one:
   frequent.
 - **No mode has a severity**: ask as a short numbered list, or the client's
   multiple-choice tool, each mode linked: set severities first, by telling you
-  each one or on the Failure modes page (its "Open in three.dev" link where
-  you have one, never one mode's page); the mode that looks most severe, with
-  a few words of why; the most frequent, with its rate (two options when they
-  coincide).
-  Most severe is what costs the user or business most: exposed data, wrong
-  facts or promises, money, then failed tasks, then style. Take the reason from
-  its description once `get_failure_mode` shows its examples match it.
+  each one or on the Failure modes page (its "Open in three.dev" link where you
+  have one, never one mode's page); the mode that looks most severe, with a few
+  words of why; the most frequent, with its rate (two options when they
+  coincide). Most severe is what costs the user or business most: exposed data,
+  wrong facts or promises, money, then failed tasks, then style. Take the reason
+  from its description once `get_failure_mode` shows its examples match it.
 
 Never pick Unmatched as the mode to fix; read its examples with
 `get_failure_mode` and `unmatched`, and mention a recurring problem with no
@@ -214,16 +216,15 @@ hands you a large result as a file, read the file:
 - The system prompt and the tool names once: `get_request_conversation` on
   the first request, without `max_turns`, following `next_cursor` while the
   prompt continues, so a fix is written against the whole prompt it saw.
-- Every flag with `max_turns=4`, 10 flags a call in `request_ids`: each
-  reply and the turns just before it, usually all 10 on one page. Follow the
-  batch's `next_cursor` until `has_more` is false before you send the next
-  10, and keep `max_turns` as it is; a new call leaves the batch's unread
-  flags unread. Tick each flag off Step 3's list when its reply comes back;
-  the step ends when none is left. Find the quotes each issue cites. When a
-  flag's turns do not hold a cited quote, or the tool result or user message
-  the reply should have used, follow that flag's own `next_cursor` back
-  until it does. Ask for `include_tools=true` only when a tool definition
-  matters.
+- Every flag with `max_turns=4`, 10 flags a call in `request_ids`: each reply
+  and the turns just before it, usually all 10 on one page. Follow the batch's
+  `next_cursor` until `has_more` is false before you send the next 10, and keep
+  `max_turns` as it is; a new call leaves the batch's unread flags unread. Tick
+  each flag off Step 3's list when its reply comes back; the step ends when none
+  is left. Find the quotes each issue cites. When a flag's turns do not hold a
+  cited quote, or the tool result or user message the reply should have used,
+  follow that flag's own `next_cursor` back until it does. Ask for
+  `include_tools=true` only when a tool definition matters.
 
 Compare the reply with what the model had. First find what required the
 behaviour the mode says is missing or wrong (a line of the prompt, a tool
