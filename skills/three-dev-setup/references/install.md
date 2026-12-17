@@ -42,7 +42,7 @@ Replace `<AGENT>` with `cursor`, `github-copilot`, `kiro-cli`, or `cline`. This 
 
 ### After installing
 
-The Claude Code and Codex plugins also add the three.dev MCP server. The skills and the MCP server load the next time your agent starts: restart it once the work in the current session is done, and sign in to three.dev when it asks. In Codex, if it does not ask, run `codex mcp login three-dev`. In Pi, if it does not ask, run `/mcp login three-dev`.
+The Claude Code and Codex plugins also add the three.dev MCP server. The skills and the MCP server load the next time your agent starts: restart it once the work in the current session is done, and sign in to three.dev when it asks. In Codex, if it does not ask, run `codex mcp login three-dev`. If Codex runs on a remote server, see [Codex on a remote server](https://docs.three.dev/for-ai-agents/mcp-server.md#codex-on-a-remote-server). In Pi, if it does not ask, run `/mcp login three-dev`.
 
 ## MCP server only
 
@@ -60,6 +60,8 @@ claude mcp add --transport http three-dev https://mcp.three.dev/mcp
 codex mcp add three-dev --url https://mcp.three.dev/mcp
 codex mcp login three-dev
 ```
+
+If Codex runs on a remote server, see [Codex on a remote server](https://docs.three.dev/for-ai-agents/mcp-server.md#codex-on-a-remote-server).
 
 ### Pi
 
